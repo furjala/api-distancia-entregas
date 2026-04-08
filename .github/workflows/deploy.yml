@@ -1,0 +1,60 @@
+name: deploy-cloud-run-job
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+env:
+  IMAGE_NAME: api-distancia-entregas
+  JOB_NAME: api-distancia-entregas-job
+  REGION: us-central1
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT_EMAIL }}
+
+      - name: Setup gcloud
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker "${{ env.REGION }}-docker.pkg.dev" --quiet
+
+      - name: Build image
+        run: |
+          docker build -t "${{ env.REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ secrets.ARTIFACT_REGISTRY_REPOSITORY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}" .
+
+      - name: Push image
+        run: |
+          docker push "${{ env.REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ secrets.ARTIFACT_REGISTRY_REPOSITORY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}"
+
+      - name: Deploy Cloud Run Job
+        run: |
+          gcloud run jobs deploy "${{ env.JOB_NAME }}" \
+            --project="${{ secrets.GCP_PROJECT_ID }}" \
+            --region="${{ env.REGION }}" \
+            --image="${{ env.REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ secrets.ARTIFACT_REGISTRY_REPOSITORY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}" \
+            --service-account="${{ secrets.CLOUD_RUN_SERVICE_ACCOUNT_EMAIL }}" \
+            --set-env-vars="GCP_PROJECT_ID=${{ secrets.GCP_PROJECT_ID }},SOURCE_ORDERS_TABLE=${{ secrets.SOURCE_ORDERS_TABLE }},DESTINATION_TABLE=${{ secrets.DESTINATION_TABLE }},ROUTE_CACHE_TABLE=${{ secrets.ROUTE_CACHE_TABLE }},STORE_LOCATIONS_TABLE=${{ secrets.STORE_LOCATIONS_TABLE }},GOOGLE_MAPS_API_KEY_SECRET=${{ secrets.GOOGLE_MAPS_API_KEY_SECRET }}" \
+            --max-retries=1 \
+            --tasks=1 \
+            --task-timeout=3600s \
+            --memory=1Gi \
+            --cpu=1 \
+            --execute-now
