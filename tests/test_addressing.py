@@ -1,40 +1,29 @@
-from datetime import datetime, timezone
-
-from app.addressing import determine_shift, extract_address_from_comments, normalize_address, resolve_delivery_address
+from app.addressing import (
+    VERIFICAR_PULSE,
+    aplicar_comments_ao_endereco,
+    decidir_endereco_inicial,
+    extrair_endereco_do_comment,
+    normalize_address,
+)
 
 
 def test_normalize_address_removes_accents_and_symbols() -> None:
     assert normalize_address("Rua São João, 123 - Centro") == "RUA SAO JOAO 123 CENTRO"
 
 
-def test_extract_address_from_comments() -> None:
-    comments = "Cliente informou endereco: Avenida Paulista, 1000, Bela Vista, Sao Paulo"
-    assert extract_address_from_comments(comments) == "Avenida Paulista, 1000, Bela Vista, Sao Paulo"
+def test_decidir_endereco_inicial_marca_verificar_pulse_quando_igual_loja() -> None:
+    result = decidir_endereco_inicial("10", "Rua da Loja", "Sao Paulo", "01000-000", "Rua da Loja, 10, Sao Paulo, 01000-000")
+    assert result.final_address == VERIFICAR_PULSE
+    assert result.needs_comments_lookup is True
 
 
-def test_resolve_delivery_address_uses_comments_when_same_as_store() -> None:
-    result = resolve_delivery_address(
-        order_address="Rua da Loja, 10, Centro",
-        store_address="Rua da Loja, 10, Centro",
-        comments="Entregar em: Rua do Cliente 200, Bairro Novo",
-    )
-    assert result.requires_review is False
-    assert result.source == "comments"
-    assert result.resolved_address == "Rua do Cliente 200, Bairro Novo"
+def test_extrair_endereco_do_comment_remove_cobrar_do_cliente() -> None:
+    comment = "Rua Cliente 100\nCOBRAR DO CLIENTE: 12,50"
+    assert extrair_endereco_do_comment(comment) == "Rua Cliente 100"
 
 
-def test_resolve_delivery_address_marks_review_when_same_as_store_without_alternative() -> None:
-    result = resolve_delivery_address(
-        order_address="Rua da Loja, 10, Centro",
-        store_address="Rua da Loja, 10, Centro",
-        comments="Cliente retirara no balcao",
-    )
-    assert result.requires_review is True
-    assert result.resolved_address == "VERIFICAR"
-
-
-def test_determine_shift_boundaries() -> None:
-    assert determine_shift(datetime(2024, 1, 1, 11, 0, tzinfo=timezone.utc)) == "almoco"
-    assert determine_shift(datetime(2024, 1, 1, 17, 0, tzinfo=timezone.utc)) == "noite"
-    assert determine_shift(datetime(2024, 1, 1, 5, 0, tzinfo=timezone.utc)) == "madrugada"
-    assert determine_shift(datetime(2024, 1, 1, 6, 0, tzinfo=timezone.utc)) == "fora_turno"
+def test_aplicar_comments_ao_endereco_usa_comment_inteiro_limpo() -> None:
+    initial = decidir_endereco_inicial("", "", "", "", "Rua Loja, 1")
+    final = aplicar_comments_ao_endereco(initial, "Av Brasil 200 COBRAR DO CLIENTE: 5,00")
+    assert final.final_address == "Av Brasil 200"
+    assert final.address_source == "comments"

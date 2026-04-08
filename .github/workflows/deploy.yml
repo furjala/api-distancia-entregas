@@ -51,10 +51,14 @@ jobs:
             --region="${{ env.REGION }}" \
             --image="${{ env.REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ secrets.ARTIFACT_REGISTRY_REPOSITORY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}" \
             --service-account="${{ secrets.CLOUD_RUN_SERVICE_ACCOUNT_EMAIL }}" \
-            --set-env-vars="GCP_PROJECT_ID=${{ secrets.GCP_PROJECT_ID }},SOURCE_ORDERS_TABLE=${{ secrets.SOURCE_ORDERS_TABLE }},DESTINATION_TABLE=${{ secrets.DESTINATION_TABLE }},ROUTE_CACHE_TABLE=${{ secrets.ROUTE_CACHE_TABLE }},STORE_LOCATIONS_TABLE=${{ secrets.STORE_LOCATIONS_TABLE }},GOOGLE_MAPS_API_KEY_SECRET=${{ secrets.GOOGLE_MAPS_API_KEY_SECRET }}" \
+            --set-env-vars="GCP_PROJECT_ID=${{ secrets.GCP_PROJECT_ID }},SOURCE_ORDERS_TABLE=${{ secrets.SOURCE_ORDERS_TABLE }},SOURCE_EMPLOYEES_TABLE=${{ secrets.SOURCE_EMPLOYEES_TABLE }},DESTINATION_TABLE=${{ secrets.DESTINATION_TABLE }},ROUTE_CACHE_TABLE=${{ secrets.ROUTE_CACHE_TABLE }},STORE_LOCATIONS_TABLE=${{ secrets.STORE_LOCATIONS_TABLE }},GOOGLE_MAPS_API_KEY_SECRET=${{ secrets.GOOGLE_MAPS_API_KEY_SECRET }},TARGET_LOCATION_CODE=${{ secrets.TARGET_LOCATION_CODE }},START_DATE=${{ secrets.START_DATE }},END_DATE=${{ secrets.END_DATE }},COMMENTS_LOOKBACK_DAYS=${{ secrets.COMMENTS_LOOKBACK_DAYS }}" \
             --max-retries=1 \
             --tasks=1 \
             --task-timeout=3600s \
             --memory=1Gi \
             --cpu=1 \
             --execute-now
+
+      - name: Apply BigQuery view
+        run: |
+          bq query --use_legacy_sql=false < sql/004_create_entregas_looker_view.sql
