@@ -75,7 +75,7 @@ def run_pipeline(
             street_name=_as_str(order.get("OrderStreetName")),
             city_name=_as_str(order.get("OrderCityName")),
             postal_code=_as_str(order.get("OrderPostalCode")),
-            store_address=_as_str(store.get("formatted_address")),
+            store_address=_as_str(store.get("store_address")),
         )
 
         row = {
@@ -121,7 +121,7 @@ def run_pipeline(
                 street_name=row["order_street_name"],
                 city_name=row["order_city_name"],
                 postal_code=row["order_postal_code"],
-                store_address=_as_str(row["store"].get("formatted_address")),
+                store_address=_as_str(row["store"].get("store_address")),
             ),
             comments,
         )
@@ -208,7 +208,7 @@ def run_pipeline(
                         new_cache_rows.append(
                             {
                                 "cache_key": cache_key,
-                                "store_code": row["location_code"],
+                                "location_code": row["location_code"],
                                 "destination_address": row["final_address"],
                                 "normalized_destination_address": row["normalized_final_address"],
                                 "distance_km": distance_km,

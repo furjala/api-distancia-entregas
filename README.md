@@ -17,7 +17,7 @@ O projeto agora segue a logica operacional compartilhada:
    - remove o trecho `COBRAR DO CLIENTE...`
    - usa o restante inteiro como endereco
 7. Se ainda nao houver endereco valido, mantem `VERIFICAR PULSE` e nao chama o Maps.
-8. Consulta cache por `store_code + endereco_normalizado`.
+8. Consulta cache por `location_code + endereco_normalizado`.
 9. Se nao houver cache, chama Google Maps Routes API e grava cache apenas para sucessos.
 10. Classifica distancia com a mesma regra da planilha:
    - `DENTRO` quando `<= 5 km`
@@ -82,11 +82,11 @@ bq query --use_legacy_sql=false < sql/003_create_entregas_enriquecidas.sql
 bq query --use_legacy_sql=false < sql/004_create_entregas_looker_view.sql
 ```
 
-Cadastre as lojas em `analytics.store_locations`. O campo `store_code` deve bater com `Location_Code` da tabela `Orders`.
+Cadastre as lojas em `analytics.store_locations`. O campo `location_code` deve bater com `Location_Code` da tabela `Orders`.
 
 ```sql
 INSERT INTO `pulse-462923.analytics.store_locations`
-  (store_code, store_name, formatted_address, normalized_address, latitude, longitude, active)
+  (location_code, store_name, store_address, normalized_address, latitude, longitude, active)
 VALUES
   ('LOJA_001', 'Loja Centro', 'Rua Exemplo, 100, Sao Paulo, 01000-000', 'RUA EXEMPLO 100 SAO PAULO 01000 000', -23.55052, -46.633308, TRUE);
 ```

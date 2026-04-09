@@ -2,7 +2,7 @@ CREATE SCHEMA IF NOT EXISTS `pulse-462923.analytics`;
 
 CREATE TABLE IF NOT EXISTS `pulse-462923.analytics.route_cache` (
   cache_key STRING NOT NULL,
-  store_code STRING NOT NULL,
+  location_code STRING NOT NULL,
   destination_address STRING NOT NULL,
   normalized_destination_address STRING NOT NULL,
   distance_km FLOAT64 NOT NULL,
@@ -14,4 +14,4 @@ CREATE TABLE IF NOT EXISTS `pulse-462923.analytics.route_cache` (
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP()
 )
 PARTITION BY DATE(computed_at)
-CLUSTER BY store_code, normalized_destination_address;
+CLUSTER BY location_code, normalized_destination_address;

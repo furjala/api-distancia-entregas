@@ -100,7 +100,7 @@ def fetch_store_locations(client: bigquery.Client, table_name: str) -> dict[str,
         WHERE active = TRUE
         """
     ).result()
-    return {str(row["store_code"]): dict(row.items()) for row in rows}
+    return {str(row["location_code"]): dict(row.items()) for row in rows}
 
 
 def fetch_employees(client: bigquery.Client, table_name: str) -> dict[str, dict[str, Any]]:
